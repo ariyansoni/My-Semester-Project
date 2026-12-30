@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CampusWallet | Student Budget Portal</title>
+<meta name="claude:search" content="CampusWallet is a student budget website with sign up and sign in pages, a dashboard, and pages to set a monthly budget, record expenses and view saved history. Dark glass design with a moving glow, animated counters and progress bars. Similar to a simple expense tracker.">
+<style>
+  * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+  html { background: #070b1a; color-scheme: dark; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); } body { margin: 0; min-height: 100vh; color: #e8ecff; } [hidden] { display: none !important; }
+  /* live background: a moving glow + a light that follows the mouse */
+  body::before { content: ""; position: fixed; inset: -20%; z-index: -1; animation: drift 14s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 20% 30%, #4f46e5aa, transparent 40%), radial-gradient(circle at 80% 70%, #06b6d4aa, transparent 40%); }
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(350px at var(--x, 50%) var(--y, 50%), #ffffff14, transparent); }
+  @keyframes drift { to { transform: translate(6%, -4%) rotate(8deg) scale(1.1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes shine { to { background-position: 200%; } }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  h1, h2 { background: linear-gradient(90deg, #a5b4fc, #67e8f9, #fcd34d, #a5b4fc); background-size: 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 5s linear infinite; }
+  .page { animation: rise .5s ease; } .wrap { max-width: 1000px; margin: 20px auto; padding: 0 14px; }
+  .center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .box { background: #ffffff0f; backdrop-filter: blur(16px); border: 1px solid #ffffff1f; border-radius: 16px; padding: 20px; margin-bottom: 16px; text-align: left; box-shadow: 0 10px 40px #0006; transition: .3s; }
+  .box:hover { transform: translateY(-4px); border-color: #67e8f9; } .center .box { width: 100%; max-width: 400px; } .shake { animation: shake .4s; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 24px; background: #0a1025cc; backdrop-filter: blur(14px); border-bottom: 1px solid #ffffff1a; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+  header h2 { margin: 0; } nav button { background: none; border-radius: 20px; } nav button:hover, nav .on { background: #6366f1; }
+  input, select { width: 100%; padding: 10px; margin: 4px 0 8px; border: 1px solid #ffffff26; border-radius: 10px; background: #ffffff0d; color: #e8ecff; } option { background: #111833; }
+  input:focus, select:focus { outline: 0; border-color: #67e8f9; box-shadow: 0 0 0 3px #67e8f933; } a { color: #67e8f9; margin-left: 8px; }
+  button { background: linear-gradient(135deg, #6366f1, #06b6d4); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; transition: .25s; }
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #6366f188; } .red { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; } .cards b { font-size: 1.5rem; display: block; } small { color: #9aa4d6; }
+  table { width: 100%; border-collapse: collapse; } th, td { padding: 10px; border-bottom: 1px solid #ffffff14; text-align: left; } tr:hover td { background: #ffffff0a; }
+  .bar { height: 8px; background: #ffffff1a; border-radius: 6px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; transition: width 1s; }
+  #msg { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 40px); opacity: 0; background: #111833; border: 1px solid #67e8f9; padding: 10px 22px; border-radius: 30px; transition: .35s; z-index: 9; }
+  #msg.on { opacity: 1; transform: translate(-50%, 0); } .err { color: #fb7185; min-height: 1.3em; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style></head><body>
+<div id="msg"></div>
+<header id="top" hidden><h2>CampusWallet</h2><nav>
+  <button data-p="dashboard" onclick="show('dashboard')">Dashboard</button> <button data-p="budget" onclick="show('budget')">Budget</button>
+  <button data-p="spend" onclick="show('spend')">Spend Money</button> <button data-p="history" onclick="show('history')">History</button> <button class="red" onclick="logout()">Logout</button></nav></header>
+
+<!-- PAGE 1: Sign In -->
+<section id="login" class="page center" hidden><h1>CampusWallet</h1><p>Sign in to your private student budget.</p>
+  <div class="box"><input id="sid" placeholder="Student ID"><input id="pw" type="password" placeholder="Password"><div class="err" id="e1"></div>
+  <button onclick="login()">Sign In</button> <a href="#" onclick="show('signup');return false">Create account</a></div></section>
+<!-- PAGE 2: Sign Up -->
+<section id="signup" class="page center" hidden><h1>Create your account</h1><p>Each student gets a private wallet.</p>
+  <div class="box"><input id="name" placeholder="Full name"><input id="sid2" placeholder="Student ID, e.g. 2026-001"><input id="pw2" type="password" placeholder="Password (4+ characters)"><div class="err" id="e2"></div>
+  <button onclick="signup()">Sign Up</button> <a href="#" onclick="show('login');return false">I have an account</a></div></section>
+<!-- PAGE 3: Dashboard -->
+<section id="dashboard" class="page wrap" hidden><h2 id="hi"></h2><div class="cards">
+  <div class="box"><small>Pocket money</small><b id="c0"></b></div><div class="box"><small>Planned budget</small><b id="c1"></b></div>
+  <div class="box"><small>Spent</small><b id="c2"></b></div><div class="box"><small>Left in hand</small><b id="c3"></b></div></div>
+  <div class="box"><h3>Planned vs Actual</h3><table id="cmp"></table></div></section>
+<!-- PAGE 4: Budget -->
+<section id="budget" class="page wrap" hidden><div class="box"><h3>Monthly pocket money</h3><input id="allow" type="number"><button onclick="saveAllow()">Save</button></div>
+  <div class="box"><h3>Category limit</h3><select class="cat" id="bcat"></select><input id="lim" type="number" placeholder="Monthly limit (Rs.)"><button onclick="saveLimit()">Save limit</button></div></section>
+<!-- PAGE 5: Spend Money -->
+<section id="spend" class="page wrap" hidden><div class="box"><h3>Record an expense</h3><select class="cat" id="ecat"></select><input id="desc" placeholder="What did you buy?">
+  <input id="amt" type="number" placeholder="Amount (Rs.)"><input id="date" type="date"><button onclick="addExp()">Save expense</button></div></section>
+<!-- PAGE 6: History -->
+<section id="history" class="page wrap" hidden><div class="box"><h3>Saved history</h3><input id="q" placeholder="Search item..." oninput="hist()"><select id="f" onchange="hist()"></select><table id="rows"></table></div></section>
+<script>
+var C = ["Food & Canteen", "Transport", "Books & Printing", "Mobile & Internet", "Personal & Misc"];
+var d = { users: {}, me: "" };   // all data: every student + who is logged in
+try { d = JSON.parse(localStorage.getItem("cw")) || d; } catch (e) {}   // load saved data (safe even if storage is blocked)
+function $(id) { return document.getElementById(id); }
+function put() { try { localStorage.setItem("cw", JSON.stringify(d)); } catch (e) {} }
+function U() { return d.users[d.me]; }   // the logged-in student
+function money(n) { return "Rs. " + Number(n).toLocaleString(); }
+function toast(t) { $("msg").textContent = t; $("msg").className = "on"; setTimeout(function () { $("msg").className = ""; }, 2200); }
+function err(id, t) { var b = $(id).parentNode; $(id).textContent = t; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }
+function count(el, to) {   // live effect: numbers count up
+  var t0 = performance.now();
+  (function step(t) { var p = Math.min((t - t0) / 800, 1); el.textContent = money(Math.round(to * p)); if (p < 1) requestAnimationFrame(step); })(t0);
+}
+function show(p) {   // show one page, hide all others
+  document.querySelectorAll(".page").forEach(function (s) { s.hidden = s.id != p; });
+  document.querySelectorAll("nav button").forEach(function (b) { b.classList.toggle("on", b.dataset.p == p); });
+  $("top").hidden = !U() || p == "login" || p == "signup";
+  if (p == "dashboard") dash(); if (p == "history") hist();
+  if (p == "budget") $("allow").placeholder = "Now: " + money(U().allow);
+}
+function signup() {
+  var id = $("sid2").value.trim(), n = $("name").value.trim(), pw = $("pw2").value, b = {};
+  if (!n || !id || pw.length < 4) return err("e2", "Enter name, ID and a password of 4+ characters.");
+  if (d.users[id]) return err("e2", "This ID is already registered.");
+  C.forEach(function (c) { b[c] = 3000; });   // default limit for each category
+  d.users[id] = { name: n, pw: pw, allow: 15000, budgets: b, exps: [] };
+  d.me = id; put(); show("dashboard");
+}
+function login() {
+  var id = $("sid").value.trim();
+  if (!d.users[id] || d.users[id].pw != $("pw").value) return err("e1", "Wrong Student ID or password.");
+  d.me = id; put(); show("dashboard");
+}
+function logout() { d.me = ""; put(); show("login"); }
+function saveAllow() {
+  var v = Number($("allow").value);
+  if (v <= 0) return toast("Enter an amount above 0.");
+  U().allow = v; put(); $("allow").value = ""; $("allow").placeholder = "Now: " + money(v); toast("Pocket money saved.");
+}
+function saveLimit() {
+  var v = Number($("lim").value);
+  if (v <= 0) return toast("Enter a limit above 0.");
+  U().budgets[$("bcat").value] = v; put(); $("lim").value = ""; toast("Limit saved.");
+}
+function addExp() {
+  var a = Number($("amt").value), t = $("desc").value.trim().replace(/</g, "&lt;");
+  if (!t || !$("date").value || a <= 0) return toast("Fill every field; amount must be above 0.");
+  U().exps.unshift({ id: Date.now(), date: $("date").value, cat: $("ecat").value, desc: t, amt: a });
+  put(); $("desc").value = $("amt").value = ""; toast("Expense saved.");
+}
+function del(id) { U().exps = U().exps.filter(function (e) { return e.id != id; }); put(); hist(); toast("Expense deleted."); }
+function dash() {
+  var u = U(), sp = {}, tot = 0, plan = 0, r = "<tr><th>Category</th><th>Planned</th><th>Spent</th><th>Usage</th><th>%</th></tr>";
+  $("hi").textContent = "Welcome, " + u.name;
+  C.forEach(function (c) { sp[c] = 0; plan += u.budgets[c]; });
+  u.exps.forEach(function (e) { sp[e.cat] += e.amt; tot += e.amt; });
+  [u.allow, plan, tot, u.allow - tot].forEach(function (v, i) { count($("c" + i), v); });
+  $("c3").style.color = u.allow < tot ? "#fb7185" : "#34d399";   // red if overspent
+  C.forEach(function (c) {
+    var pct = Math.round(sp[c] / u.budgets[c] * 100), col = pct > 100 ? "#fb7185" : pct >= 80 ? "#fbbf24" : "#34d399";
+    r += "<tr><td>" + c + "</td><td>" + money(u.budgets[c]) + "</td><td>" + money(sp[c]) + "</td><td><div class='bar'><i data-w='" + Math.min(pct, 100) + "' style='background:" + col + "'></i></div></td><td>" + pct + "%</td></tr>";
+  });
+  $("cmp").innerHTML = r;
+  setTimeout(function () { document.querySelectorAll(".bar i").forEach(function (b) { b.style.width = b.dataset.w + "%"; }); }, 50);   // bars grow
+}
+function hist() {
+  var r = "<tr><th>Date</th><th>Category</th><th>Item</th><th>Amount</th><th></th></tr>", n = 0;
+  U().exps.forEach(function (e) {
+    if (($("f").value == "All" || e.cat == $("f").value) && e.desc.toLowerCase().indexOf($("q").value.toLowerCase()) > -1) {
+      n++; r += "<tr><td>" + e.date + "</td><td>" + e.cat + "</td><td>" + e.desc + "</td><td>" + money(e.amt) + "</td><td><button class='red' onclick='del(" + e.id + ")'>Delete</button></td></tr>";
+    }
+  });
+  $("rows").innerHTML = r + (n ? "" : "<tr><td colspan=5>No expenses found.</td></tr>");
+}
+document.onmousemove = function (e) { document.body.style.setProperty("--x", e.clientX + "px"); document.body.style.setProperty("--y", e.clientY + "px"); };
+document.querySelectorAll(".cat").forEach(function (s) { s.innerHTML = "<option>" + C.join("</option><option>") + "</option>"; });
+$("f").innerHTML = "<option>All</option>" + $("bcat").innerHTML;
+$("date").valueAsDate = new Date();   // today's date by default
+show(U() ? "dashboard" : "login");
+</script></body></html>
